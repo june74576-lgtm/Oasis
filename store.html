@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oasis · Store</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/identity.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/store.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data/supabase-config.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+
+<div class="skeleton-overlay" id="skeletonOverlay">
+    <div class="skeleton-topbar"></div>
+    <div class="skeleton-block"></div>
+    <div class="skeleton-block" style="height: 200px;"></div>
+</div>
+
+<div id="storeApp" class="hidden-app">
+    <div class="app-shell" :class="{ collapsed: sidebarCollapsed }">
+    <app-sidebar
+        :sections="sidebarSections"
+        :mobile-open="mobileSidebarOpen"
+        :loading="!shellReady"
+        :collapsed="sidebarCollapsed"
+        @update:mobile-open="mobileSidebarOpen = $event"
+        @toggle-collapsed="sidebarCollapsed = !sidebarCollapsed"
+        brand="OASIS"></app-sidebar>
+
+        <main class="app-content">
+            <header class="app-topbar">
+                <button v-if="viewportWidth <= 900" class="app-topbar-menu-btn" @click="onTopbarMenuClick" aria-label="Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <span class="app-topbar-title">Store</span>
+
+                <div class="app-user" v-if="currentUser" :class="{ open: userMenuOpen }">
+                    <button class="app-user-btn" @click.stop="userMenuOpen = !userMenuOpen">
+                        <span class="app-user-avatar">
+                            <img v-if="currentUserPhoto" :src="currentUserPhoto" alt="">
+                            <template v-else>{{ (currentUser.nombre || '?')[0] }}</template>
+                        </span>
+                        <span class="app-user-name">{{ currentUser.nombre }}</span>
+                        <svg class="app-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="app-user-menu">
+                        <button class="app-user-menu-item danger" @click="signOut">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H9M15 15.5l4-4-4-4M19 11.5H9"/></svg>
+                            Sign out
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <transition name="fade" mode="out-in">
+                <div v-if="loading" class="content-skeleton" key="skeleton">
+                    <div class="store-skeleton-grid">
+                        <div class="store-skeleton-card" v-for="i in 6" :key="i">
+                            <div class="store-skeleton-image"></div>
+                            <div class="store-skeleton-body">
+                                <div class="store-skeleton-title"></div>
+                                <div class="store-skeleton-owner">
+                                    <div class="store-skeleton-avatar"></div>
+                                    <div class="store-skeleton-name"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div v-else class="store-body" key="content">
+                    <p v-if="stores.length === 0" class="store-empty">No stores yet. Be the first!</p>
+
+                    <div v-else class="store-grid">
+                    <article v-for="s in stores" :key="s.id" class="store-card" @click="openStore(s)">
+                        <div class="store-card-image">
+                            <img v-if="s.card_image" :src="s.card_image" alt="" @error="$event.target.style.display='none'">
+                            <div v-else class="no-photo">No image</div>
+                        </div>
+                        <div class="store-card-body">
+                            <h3 class="store-card-name">{{ s.nombre }}</h3>
+                            <div class="store-card-owner">
+                                <div class="store-card-owner-avatar">
+                                    <img v-if="studentFoto(s.owner_id)" :src="studentFoto(s.owner_id)" alt="">
+                                    <div v-else class="no-photo"></div>
+                                </div>
+                                <span class="store-card-owner-name clickable" @click.stop="openProfile(s.owner_id)">{{ studentName(s.owner_id) }}</span>
+                            </div>
+                        </div>
+                    </article>
+                    </div>
+                </div>
+            </transition>
+        </main>
+    </div>
+
+    <!-- Modal de detalle -->
+    <div class="store-modal-overlay" :class="{ active: modalOpen }" @click.self="closeStore">
+        <div class="store-modal" v-if="selectedStore">
+            <div class="store-modal-header">
+                <div class="store-modal-header-info">
+                    <h2 class="store-modal-name">{{ selectedStore.nombre }}</h2>
+                    <div class="store-modal-owner">
+                        <img v-if="studentFoto(selectedStore.owner_id)" :src="studentFoto(selectedStore.owner_id)" alt="">
+                        <span class="clickable" @click.stop="openProfile(selectedStore.owner_id); closeStore()">{{ studentName(selectedStore.owner_id) }}</span>
+                    </div>
+                </div>
+                <button class="store-modal-close" @click="closeStore">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <div class="store-modal-body">
+                <p v-if="selectedStore.descripcion" class="store-modal-description">{{ selectedStore.descripcion }}</p>
+                <div v-if="selectedStore.phone" class="store-modal-phone" style="margin-bottom:18px;">
+                    <button class="store-phone-btn" @click="copyPhone(selectedStore.phone)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                        {{ selectedStore.phone }}
+                    </button>
+                </div>
+                <p class="store-modal-gallery-title">Photos</p>
+                <div v-if="storePhotos.length === 0" class="store-modal-empty">No photos yet</div>
+                <div v-else class="store-modal-gallery">
+                    <img v-for="p in storePhotos" :key="p.id" :src="p.url" alt="" @click="openImageViewer(p.url)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image viewer -->
+    <div class="image-viewer" :class="{ active: imageViewerOpen }" @click.self="closeImageViewer">
+        <button class="image-viewer-close" @click="closeImageViewer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <img :src="imageViewerSrc" alt="">
+    </div>
+
+    <!-- Profile modal -->
+    <profile-modal
+        :open="profileOpen"
+        :student="profileStudent"
+        :editable="profileEditable"
+        @close="closeProfile"
+        @saved="onProfileSaved"></profile-modal>
+
+    <my-store-modal
+        :open="myStoreOpen"
+        :current-user="currentUser"
+        @close="myStoreOpen = false"></my-store-modal>
+</div>
+
+<div class="login-screen" id="loginScreen">
+    <div class="login-side" aria-hidden="true">
+        <img src="reze.png" alt="" class="login-reze">
+        <p class="login-reze-text" id="loginRezeText"></p>
+    </div>
+    <div class="login-sheet">
+        <div class="login-form-wrap">
+            <h2 class="login-form-title">Sign In</h2>
+            <div class="login-field">
+                <label class="login-field-label" for="loginUserInput">USERNAME</label>
+                <input type="text" id="loginUserInput" class="login-field-input" placeholder="yourname" autocomplete="username">
+            </div>
+            <div class="login-field">
+                <label class="login-field-label" for="loginPassInput">PASSWORD</label>
+                <div class="login-field-password">
+                    <input type="password" id="loginPassInput" class="login-field-input" placeholder="••••••" autocomplete="current-password">
+                    <button type="button" class="login-field-eye" data-target="loginPassInput">
+                        <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.4 4.3"/><path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                    </button>
+                </div>
+                <label class="login-remember"><input type="checkbox" id="loginRemember"><span>Keep me signed in</span></label>
+            </div>
+            <p class="login-error-msg" id="loginErrorMsg" style="display:none;">Wrong username or password</p>
+            <button class="login-btn" id="loginSubmitBtn" type="button">Sign In</button>
+        </div>
+    </div>
+    <div class="login-music">
+        <audio id="loginMusic" loop preload="auto">
+            <source src="in-the-pool.mp3" type="audio/mpeg">
+        </audio>
+        <button class="login-music-btn" id="loginMusicBtn" type="button" aria-label="Toggle music">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    (function () {
+        try {
+            const sess = sessionStorage.getItem('oasis_session') || localStorage.getItem('oasis_session');
+            if (sess) {
+                document.getElementById('skeletonOverlay').classList.add('hidden');
+                var ls = document.getElementById('loginScreen');
+                if (ls) ls.classList.add('hidden');
+            }
+        } catch (e) {}
+    })();
+</script>
+
+<script src="js/shared/config.js"></script>
+<script src="js/shared/utils.js"></script>
+<script src="js/shared/auth.js"></script>
+<script src="js/shared/data.js"></script>
+<script src="js/shared/ui.js"></script>
+<script src="js/components/PhotoSlot.js"></script>
+<script src="js/components/ProfileModal.js"></script>
+<script src="js/components/MyStoreModal.js"></script>
+<script src="js/components/Sidebar.js"></script>
+<script src="js/store.js?v=2"></script>
+</body>
+</html>

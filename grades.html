@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oasis · Grades</title>
+    <link rel="icon" type="image" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/identity.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/grades.css">
+    <link rel="stylesheet" href="css/store.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data/supabase-config.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+
+<div class="skeleton-overlay" id="skeletonOverlay">
+    <div class="skeleton-topbar"></div>
+    <div class="skeleton-block"></div>
+    <div class="skeleton-block" style="height: 200px;"></div>
+</div>
+
+<div id="gradesApp" class="hidden-app">
+    <div class="app-shell" :class="{ collapsed: sidebarCollapsed }">
+    <app-sidebar
+        :sections="sidebarSections"
+        :mobile-open="mobileSidebarOpen"
+        :loading="!shellReady"
+        :collapsed="sidebarCollapsed"
+        @update:mobile-open="mobileSidebarOpen = $event"
+        @toggle-collapsed="sidebarCollapsed = !sidebarCollapsed"
+        brand="OASIS"></app-sidebar>
+
+        <main class="app-content">
+            <header class="app-topbar">
+                <button v-if="viewportWidth <= 900" class="app-topbar-menu-btn" @click="onTopbarMenuClick" aria-label="Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <span class="app-topbar-title">Grades</span>
+
+                <div class="app-user" v-if="currentUser" :class="{ open: userMenuOpen }">
+                    <button class="app-user-btn" @click.stop="userMenuOpen = !userMenuOpen">
+                        <span class="app-user-avatar">
+                            <img v-if="currentUserPhoto" :src="currentUserPhoto" alt="">
+                            <template v-else>{{ (currentUser.nombre || '?')[0] }}</template>
+                        </span>
+                        <span class="app-user-name">{{ currentUser.nombre }}</span>
+                        <svg class="app-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="app-user-menu">
+                        <button class="app-user-menu-item danger" @click="signOut">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H9M15 15.5l4-4-4-4M19 11.5H9"/></svg>
+                            Sign out
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <transition name="fade" mode="out-in">
+                <div v-if="loading" class="content-skeleton grades-skeleton" key="skeleton">
+                    <div class="grades-skel-table">
+
+                        <!-- Fila 1: header de grupos -->
+                        <div class="grades-skel-row grades-skel-row-group">
+                            <div class="grades-skel-cell grades-skel-th-name"></div>
+                            <div class="grades-skel-cell grades-skel-th-overall"></div>
+                            <div class="grades-skel-cell grades-skel-th-group"></div>
+                            <div class="grades-skel-cell grades-skel-th-group"></div>
+                            <div class="grades-skel-cell grades-skel-th-group"></div>
+                        </div>
+
+                        <!-- Fila 2: subcolumnas (Avg, P1, P2, Exam × 3) -->
+                        <div class="grades-skel-row grades-skel-row-cols">
+                            <div class="grades-skel-spacer"></div>
+                            <div class="grades-skel-spacer"></div>
+                            <div class="grades-skel-cell grades-skel-th-col" v-for="i in 12" :key="i"></div>
+                        </div>
+
+                        <!-- Filas de asignaturas -->
+                        <div class="grades-skel-row" v-for="i in 8" :key="i">
+                            <div class="grades-skel-cell grades-skel-td-name"></div>
+                            <div class="grades-skel-cell grades-skel-td-chip"></div>
+                            <div class="grades-skel-cell grades-skel-td-input" v-for="j in 12" :key="j"></div>
+                        </div>
+
+                    </div>
+                </div>
+                <div v-else-if="!currentUser" class="grades-body" key="nocreds">
+                    <div class="grades-empty">Please sign in to view your grades.</div>
+                </div>
+
+                <div v-else-if="subjects.length === 0" class="grades-body" key="emptysubj">
+                    <div class="grades-empty">No subjects found for your course.</div>
+                </div>
+
+                <div v-else class="grades-body" key="content">
+                <div class="grades-table-wrap">
+                    <table class="grades-table">
+                        <thead>
+                            <tr class="grades-head-group">
+                                <th class="grades-th-name" rowspan="2">Asignaturas</th>
+                                <th class="grades-th-overall" rowspan="2">
+                                    <span class="grades-overall-chip">Promedio</span>
+                                </th>
+                                <th class="grades-th-group" colspan="4">
+                                    <span class="grades-group-chip">Trimestre 1</span>
+                                </th>
+                                <th class="grades-th-group" colspan="4">
+                                    <span class="grades-group-chip">Trimestre 2</span>
+                                </th>
+                                <th class="grades-th-group" colspan="4">
+                                    <span class="grades-group-chip">Trimestre 3</span>
+                                </th>
+                            </tr>
+                            <tr class="grades-head-cols">
+                                <th>Avg</th><th>P1</th><th>P2</th><th class="exam-col">Exam</th>
+                                <th>Avg</th><th>P1</th><th>P2</th><th class="exam-col">Exam</th>
+                                <th>Avg</th><th>P1</th><th>P2</th><th class="exam-col">Exam</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="s in subjects" :key="s.id">
+                                <td class="sticky-left grades-name" :title="s.nombre">{{ s.nombre }}</td>
+
+                                <td class="grades-calc-cell">
+                                    <span class="grades-chip" :class="getColorClass(getOverallAverage(s.id))">
+                                        {{ formatGrade(getOverallAverage(s.id)) }}
+                                    </span>
+                                </td>
+
+                                <td class="grades-calc-cell">
+                                    <span class="grades-chip" :class="getColorClass(getPromedio(s.id, 1))">
+                                        {{ formatGrade(getPromedio(s.id, 1)) }}
+                                    </span>
+                                </td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 1, 'aporte_1')" @change="saveCell(s.id, 1, 'aporte_1', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 1, 'aporte_2')" @change="saveCell(s.id, 1, 'aporte_2', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 1, 'examen')" @change="saveCell(s.id, 1, 'examen', $event.target.value)"></td>
+
+                                <td class="grades-calc-cell">
+                                    <span class="grades-chip" :class="getColorClass(getPromedio(s.id, 2))">
+                                        {{ formatGrade(getPromedio(s.id, 2)) }}
+                                    </span>
+                                </td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 2, 'aporte_1')" @change="saveCell(s.id, 2, 'aporte_1', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 2, 'aporte_2')" @change="saveCell(s.id, 2, 'aporte_2', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 2, 'examen')" @change="saveCell(s.id, 2, 'examen', $event.target.value)"></td>
+
+                                <td class="grades-calc-cell">
+                                    <span class="grades-chip" :class="getColorClass(getPromedio(s.id, 3))">
+                                        {{ formatGrade(getPromedio(s.id, 3)) }}
+                                    </span>
+                                </td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 3, 'aporte_1')" @change="saveCell(s.id, 3, 'aporte_1', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 3, 'aporte_2')" @change="saveCell(s.id, 3, 'aporte_2', $event.target.value)"></td>
+                                <td><input class="grades-input" type="text" :value="getGrade(s.id, 3, 'examen')" @change="saveCell(s.id, 3, 'examen', $event.target.value)"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                </div>
+            </transition>
+        </main>
+    </div>
+
+    <!-- FAB (?) -->
+    <button class="grades-fab" @click="helpOpen = true" aria-label="Help">?</button>
+
+    <!-- HELP MODAL -->
+    <div class="mini-overlay" :class="{ active: helpOpen }" @click.self="closeHelp">
+        <div class="mini-modal grades-help-modal">
+            <button class="modal-close" @click="closeHelp" aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <h3>Import Grades</h3>
+
+            <div class="grades-help-step">
+                <span class="grades-help-step-num">1</span>
+                <div class="grades-help-step-body">
+                    <div class="grades-help-step-title">Take a screenshot of your Idukay gradebook</div>
+                    <div class="grades-help-step-desc">Make sure the subjects and partial grades are visible.</div>
+                </div>
+            </div>
+
+            <div class="grades-help-step">
+                <span class="grades-help-step-num">2</span>
+                <div class="grades-help-step-body">
+                    <div class="grades-help-step-title">Pass the image to an AI with this prompt</div>
+                    <div class="grades-help-step-desc">
+                        Attach the screenshot and paste this prompt so the AI returns the JSON:
+                    </div>
+                    <div class="grades-prompt-box" style="margin-top: 8px;">
+                        <button class="grades-prompt-copy" :class="{ copied: copiedPrompt }" @click="copyPrompt" :title="copiedPrompt ? 'Copied!' : 'Copy prompt'">
+                            <svg v-if="!copiedPrompt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                                <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+                            </svg>
+                            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 6 9 17l-5-5"/>
+                            </svg>
+                        </button>
+                        {{ aiPrompt }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="grades-help-step">
+                <span class="grades-help-step-num">3</span>
+                <div class="grades-help-step-body">
+                    <div class="grades-help-step-title">Paste the generated JSON here</div>
+                    <div class="grades-help-step-desc">If the format is invalid, an error message will appear below.</div>
+                    <textarea class="grades-json-input"
+                        v-model="helpJsonText"
+                        placeholder='{ "grades": [ { "materia": "Matemática", "trimestre": 1, "aporte_1": 9.5, "aporte_2": "A+", ... } ] }'
+                        style="margin-top: 8px;"></textarea>
+
+                    <div v-if="helpError" class="grades-help-msg error">{{ helpError }}</div>
+                    <div v-if="helpSuccess" class="grades-help-msg success">{{ helpSuccess }}</div>
+                </div>
+            </div>
+
+            <div class="grades-help-actions">
+                <button class="profile-btn" @click="closeHelp" :disabled="saving">Cancel</button>
+                <button class="profile-btn primary" @click="applyJson" :disabled="saving">
+                    {{ saving ? 'Saving…' : 'Save' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <profile-modal
+        :open="profileOpen"
+        :student="profileStudent"
+        :editable="profileEditable"
+        @close="closeProfile"
+        @saved="onProfileSaved"></profile-modal>
+
+    <my-store-modal
+        :open="myStoreOpen"
+        :current-user="currentUser"
+        @close="myStoreOpen = false"></my-store-modal>
+</div>
+
+<!-- LOGIN -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-side" aria-hidden="true">
+        <img src="reze.png" alt="" class="login-reze">
+        <p class="login-reze-text" id="loginRezeText"></p>
+    </div>
+    <div class="login-sheet">
+        <div class="login-form-wrap">
+            <h2 class="login-form-title">Sign In</h2>
+            <div class="login-field">
+                <label class="login-field-label" for="loginUserInput">USERNAME</label>
+                <input type="text" id="loginUserInput" class="login-field-input" placeholder="yourname" autocomplete="username">
+            </div>
+            <div class="login-field">
+                <label class="login-field-label" for="loginPassInput">PASSWORD</label>
+                <div class="login-field-password">
+                    <input type="password" id="loginPassInput" class="login-field-input"
+                        placeholder="••••••" autocomplete="current-password">
+                    <button type="button" class="login-field-eye" data-target="loginPassInput" aria-label="Show password">
+                        <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 3l18 18"/>
+                            <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.4 4.3"/>
+                            <path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.4-1"/>
+                            <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+                        </svg>
+                    </button>
+                </div>
+                <label class="login-remember">
+                    <input type="checkbox" id="loginRemember">
+                    <span>Keep me signed in</span>
+                </label>
+            </div>
+            <p class="login-error-msg" id="loginErrorMsg" style="display:none;">Wrong username or password</p>
+            <button class="login-btn" id="loginSubmitBtn" type="button">Sign In</button>
+        </div>
+    </div>
+    <div class="login-music">
+        <audio id="loginMusic" loop preload="auto">
+            <source src="in-the-pool.mp3" type="audio/mpeg">
+        </audio>
+        <button class="login-music-btn" id="loginMusicBtn" type="button" aria-label="Toggle music">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    (function () {
+        try {
+            const sess = sessionStorage.getItem('oasis_session') || localStorage.getItem('oasis_session');
+            if (sess) {
+                document.getElementById('skeletonOverlay').classList.add('hidden');
+                var ls = document.getElementById('loginScreen');
+                if (ls) ls.classList.add('hidden');
+            }
+        } catch (e) {}
+    })();
+</script>
+
+<script src="js/shared/config.js"></script>
+<script src="js/shared/utils.js"></script>
+<script src="js/shared/auth.js"></script>
+<script src="js/shared/data.js"></script>
+<script src="js/shared/ui.js"></script>
+<script src="js/components/PhotoSlot.js"></script>
+<script src="js/components/ProfileModal.js"></script>
+<script src="js/components/MyStoreModal.js"></script>
+<script src="js/components/Sidebar.js"></script>
+<script src="js/grades.js?v=5"></script>
+</body>
+</html>

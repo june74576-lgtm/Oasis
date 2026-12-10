@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oasis · Admin · Students</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="icon" type="image/png" href="../logo.png">
+    <link rel="apple-touch-icon" href="../logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="../css/identity.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../data/supabase-config.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+
+<div class="skeleton-overlay" id="skeletonOverlay">
+    <div class="skeleton-topbar"></div>
+    <div class="skeleton-block"></div>
+    <div class="skeleton-block" style="height: 200px;"></div>
+</div>
+
+<div id="adminApp" class="hidden-app">
+    <div class="app-shell" :class="{ collapsed: sidebarCollapsed }">
+        <app-sidebar
+            :sections="sidebarSections"
+            :mobile-open="mobileSidebarOpen"
+            :loading="!shellReady"
+            :collapsed="sidebarCollapsed"
+            @update:mobile-open="mobileSidebarOpen = $event"
+            @toggle-collapsed="sidebarCollapsed = !sidebarCollapsed"
+            brand="OASIS"
+            brand-logo="../logo.png"></app-sidebar>
+
+        <main class="app-content">
+            <header class="app-topbar">
+                <button v-if="viewportWidth <= 900" class="app-topbar-menu-btn" @click="onTopbarMenuClick" aria-label="Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <span class="app-topbar-title">Students</span>
+
+                <div class="app-user" v-if="currentUser" :class="{ open: userMenuOpen }">
+                    <button class="app-user-btn" @click.stop="userMenuOpen = !userMenuOpen">
+                        <span class="app-user-avatar">
+                            <img v-if="currentUserPhoto" :src="currentUserPhoto" alt="">
+                            <template v-else>{{ (currentUser.nombre || '?')[0] }}</template>
+                        </span>
+                        <span class="app-user-name">{{ currentUser.nombre }}</span>
+                        <svg class="app-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="app-user-menu">
+                        <button class="app-user-menu-item danger" @click="signOut">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H9M15 15.5l4-4-4-4M19 11.5H9"/></svg>
+                            Sign out
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="admin-header">
+                    <div>
+                        <h1>Students</h1>
+                        <p class="admin-header-sub">{{ estudiantesFiltrados.length }} student(s) · auto-saved on change</p>
+                    </div>
+                </div>
+
+                <div class="admin-actions">
+                    <div class="admin-search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                        </svg>
+                        <input type="text" v-model="search" placeholder="Search by name or cargo…">
+                    </div>
+
+                    <select class="admin-btn" v-model="filterCurso" style="appearance: auto; padding: 10px 40px 10px 20px; cursor: pointer;">
+                        <option value="">All courses</option>
+                        <option v-for="c in cursosDisponibles" :key="c.id" :value="c.id">{{ c.nombre }}</option>
+                    </select>
+
+                    <button v-if="canEdit" class="admin-btn primary" @click="openAdd">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                        Add student
+                    </button>
+                </div>
+
+                <div v-if="loading" class="admin-skeleton">
+                    <div class="admin-skel-card" v-for="i in 5" :key="i">
+                        <div class="admin-skel-avatar"></div>
+                        <div class="admin-skel-body">
+                            <div class="admin-skel-title"></div>
+                            <div class="admin-skel-sub"></div>
+                        </div>
+                        <div class="admin-skel-actions">
+                            <div class="admin-skel-btn"></div>
+                            <div class="admin-skel-btn"></div>
+                        </div>
+                    </div>
+                </div>
+                <div v-else-if="estudiantesFiltrados.length === 0" class="admin-empty">
+                    No students match your filter.
+                </div>
+                <div v-else class="admin-list">
+                    <div v-for="s in estudiantesFiltrados" :key="s.id" class="admin-card">
+                        <div class="admin-card-avatar">
+                            <img v-if="s.foto" :src="s.foto" alt="" @error="$event.target.style.display='none'">
+                            <template v-else>{{ (s.nombre || '?')[0] }}</template>
+                        </div>
+                        <div class="admin-card-body">
+                            <div class="admin-card-title">
+                                {{ s.nombre }}
+                                <span v-if="s.isAdmin" class="admin-badge admin">Admin</span>
+                                <span v-if="s.hasStore" class="admin-badge store">Store</span>
+                            </div>
+                            <div class="admin-card-sub">
+                                {{ cursoNombre(s.curso) || 'No course' }}
+                                <template v-if="s.cargo"> · {{ s.cargo }}</template>
+                                <template v-if="s.nivelIngles"> · {{ s.nivelIngles }}</template>
+                            </div>
+                        </div>
+                        <div class="admin-card-actions">
+                            <button class="admin-icon-btn" @click="openEdit(s)" title="Edit" :disabled="!canEditStudent(s)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4v16h16v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
+                            </button>
+                            <button v-if="currentUserIsAdmin" class="admin-icon-btn danger" @click="confirmDelete(s)" title="Delete">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div class="admin-modal-overlay" :class="{ active: modalOpen }" @click.self="closeModal">
+        <div class="admin-modal">
+            <div class="admin-modal-header">
+                <h2>{{ editingId ? 'Edit student' : 'Add student' }}</h2>
+                <button class="admin-modal-close" @click="closeModal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <div class="admin-modal-body">
+
+                <!-- Foto -->
+                <div class="admin-form-group">
+                    <label>Photo</label>
+                    <div class="admin-photo-row">
+                        <div class="admin-photo-preview" @click="$refs.fileInput.click()">
+                            <img v-if="photoPreview || form.foto" :src="photoPreview || form.foto" alt="">
+                            <template v-else>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+                            </template>
+                        </div>
+                        <div class="admin-photo-controls">
+                            <button type="button" class="admin-btn" @click="$refs.fileInput.click()">
+                                Choose photo
+                            </button>
+                            <button v-if="photoPreview || form.foto" type="button" class="admin-btn" @click="removePhoto">
+                                Remove
+                            </button>
+                            <input ref="fileInput" type="file" accept="image/*" @change="onFileChange" hidden>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="s-nombre">Full name</label>
+                    <input id="s-nombre" type="text" v-model="form.nombre" placeholder="e.g. Juan Quichimbo" autocomplete="off">
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="s-curso">Course</label>
+                        <select id="s-curso" v-model="form.curso">
+                            <option value="">— No course —</option>
+                            <option v-for="c in cursosDisponibles" :key="c.id" :value="c.id">{{ c.nombre }}</option>
+                        </select>
+                    </div>
+                    <div class="admin-form-group">
+                        <label for="s-nivel">English level</label>
+                        <input id="s-nivel" type="text" v-model="form.nivelIngles" placeholder="e.g. Intermedio B1">
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="s-cargo">Cargo</label>
+                        <input id="s-cargo" type="text" v-model="form.cargo" placeholder="e.g. President, Delegate">
+                    </div>
+                    <div class="admin-form-group">
+                        <label for="s-fecha">Birthday</label>
+                        <input id="s-fecha" type="date" v-model="form.fechaNacimiento">
+                    </div>
+                </div>
+
+                <div class="admin-form-row" style="margin-top: 8px;">
+                    <label class="admin-checkbox">
+                        <input type="checkbox" v-model="form.isAdmin">
+                        <span>Admin (can manage everything)</span>
+                    </label>
+                    <label class="admin-checkbox">
+                        <input type="checkbox" v-model="form.hasStore">
+                        <span>Has Store</span>
+                    </label>
+                </div>
+
+                <p v-if="errorMsg" class="admin-error">{{ errorMsg }}</p>
+            </div>
+            <div class="admin-modal-actions">
+                <button class="admin-btn-ghost" @click="closeModal" :disabled="saving">Cancel</button>
+                <button class="admin-btn-save" @click="save" :disabled="saving || uploadingPhoto">
+                    {{ saving || uploadingPhoto ? 'Saving…' : 'Save' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <profile-modal
+        :open="profileOpen"
+        :student="profileStudent"
+        :editable="profileEditable"
+        @close="closeProfile"
+        @saved="onProfileSaved"></profile-modal>
+</div>
+
+<div class="admin-snackbar" :class="snackbar.type" v-if="snackbar.visible">
+    {{ snackbar.message }}
+</div>
+
+<script src="../js/shared/config.js"></script>
+<script src="../js/shared/utils.js"></script>
+<script src="../js/shared/auth.js"></script>
+<script src="../js/shared/data.js"></script>
+<script src="../js/shared/ui.js"></script>
+<script src="../js/components/PhotoSlot.js"></script>
+<script src="../js/components/ProfileModal.js"></script>
+<script src="../js/components/Sidebar.js"></script>
+<script src="../js/admin-shared.js"></script>
+<script src="../js/admin-students.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,1068 @@
+/* ============================================================
+   Oasis · Sidebar + App shell
+   ============================================================ */
+
+:root {
+    --sidebar-width: 240px;
+    --sidebar-width-collapsed: 64px;
+}
+
+/* ===== App shell ===== */
+.app-shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    min-height: 100vh;
+    transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
+}
+.app-shell.collapsed { grid-template-columns: var(--sidebar-width-collapsed) 1fr; }
+
+/* ===== Sidebar wrapper (sticky) ===== */
+.sidebar-wrapper {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    z-index: 100;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg);
+    border-right: 1px solid var(--outline);
+    overflow: hidden;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 62px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--outline);
+    flex-shrink: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    background: rgba(19, 19, 22, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: relative;
+    z-index: 2;
+}
+.sidebar-brand-logo {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 8px rgba(198, 184, 255, .3));
+}
+.sidebar-brand-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    color: var(--on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity .2s, flex-basis .28s;
+}
+.app-shell.collapsed .sidebar-brand-name {
+    opacity: 0;
+    flex-basis: 0;
+}
+
+/* ===== Nav (contenedor de tarjetas flotantes) ===== */
+.sidebar-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 10px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.sidebar-nav::-webkit-scrollbar {
+    display: none;
+}
+
+/* ===== Section = tarjeta flotante ===== */
+.sidebar-section {
+    flex-shrink: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--outline);
+    border-radius: 22px;
+    overflow: hidden;
+    transition: background .2s, border-radius .28s;
+}
+
+/* El brand arriba ya tiene su border-bottom. Estas tarjetas no necesitan border-top entre ellas */
+.sidebar-section + .sidebar-section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+/* ===== Section head (label clickeable) ===== */
+.sidebar-section-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    background: none;
+    border: none;
+    color: var(--on-surface-var);
+    font-family: inherit;
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    transition: color .15s, padding .28s;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.sidebar-section-head:hover { color: var(--on-surface); }
+
+.sidebar-section-chevron {
+    width: 12px;
+    height: 12px;
+    transition: transform .25s, opacity .2s, flex-basis .28s;
+    flex-shrink: 0;
+}
+.sidebar-section.collapsed .sidebar-section-chevron {
+    transform: rotate(-90deg);
+}
+
+.sidebar-section-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity .2s, flex-basis .28s;
+}
+
+/* ===== Section items (contenido de la tarjeta) ===== */
+.sidebar-section-items {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1),
+                opacity .22s ease,
+                padding .3s cubic-bezier(.2,.8,.2,1);
+    opacity: 1;
+    padding: 0 6px 6px;
+}
+.sidebar-section.collapsed .sidebar-section-items {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.sidebar-section-items-inner {
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1);
+    transform: translateY(0);
+}
+.sidebar-section.collapsed .sidebar-section-items-inner {
+    transform: translateY(-8px);
+}
+
+/* ===== Item (dentro de la tarjeta) ===== */
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-full);
+    color: var(--on-surface);
+    font-family: inherit;
+    font-size: 13.5px;
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-align: left;
+    transition: background .15s, color .15s, padding .28s cubic-bezier(.2,.8,.2,1), gap .28s cubic-bezier(.2,.8,.2,1);
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+}
+.sidebar-item:hover { background: var(--surface-3); }
+.sidebar-item.active {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+}
+.sidebar-item-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sidebar-item-icon svg { width: 100%; height: 100%; }
+.sidebar-item-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity .2s, flex-basis .28s;
+}
+
+/* ===== Sidebar colapsado: tarjetas se convierten en cajones compactos de iconos ===== */
+.app-shell.collapsed .sidebar-nav {
+    padding: 14px 8px 20px;
+    gap: 8px;
+}
+
+.app-shell.collapsed .sidebar-section {
+    background: var(--surface-1);
+    border-radius: 18px;
+    padding: 6px;
+}
+
+.app-shell.collapsed .sidebar-section-head {
+    display: none;
+}
+
+.app-shell.collapsed .sidebar-section .sidebar-section-items {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    padding: 0;
+}
+
+.app-shell.collapsed .sidebar-section .sidebar-section-items-inner {
+    transform: none;
+    gap: 4px;
+}
+
+.app-shell.collapsed .sidebar-item {
+    padding: 10px;
+    justify-content: center;
+    gap: 0;
+}
+
+.app-shell.collapsed .sidebar-item-label {
+    display: none;
+}
+
+/* ===== App content ===== */
+.app-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* ===== Topbar ===== */
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 62px;
+    padding: 0 20px;
+    background: rgba(19, 19, 22, .85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--outline);
+}
+
+.app-topbar-menu-btn {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    border: none;
+    color: var(--on-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.app-topbar-menu-btn:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+}
+.app-topbar-menu-btn svg { width: 18px; height: 18px; }
+
+.app-topbar-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    letter-spacing: .3px;
+    color: var(--on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ===== User chip ===== */
+.app-user { position: relative; flex-shrink: 0; }
+.app-user-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-3);
+    border: 1px solid var(--outline);
+    padding: 5px 14px 5px 5px;
+    border-radius: var(--radius-full);
+    color: var(--on-surface);
+    cursor: pointer;
+    font-family: inherit;
+    max-width: 220px;
+    transition: .2s;
+}
+.app-user-btn:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: transparent;
+}
+.app-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--surface-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+}
+.app-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app-user-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.app-user-caret {
+    width: 13px;
+    height: 13px;
+    color: var(--on-surface-var);
+    transition: transform .2s;
+    flex-shrink: 0;
+}
+.app-user.open .app-user-caret { transform: rotate(180deg); }
+
+.app-user-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-lg);
+    padding: 6px;
+    min-width: 170px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: .18s;
+    z-index: 50;
+}
+.app-user.open .app-user-menu {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+}
+.app-user-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: none;
+    border: none;
+    color: var(--on-surface);
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: .15s;
+}
+.app-user-menu-item svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--on-surface-var); }
+.app-user-menu-item:hover { background: var(--surface-3); }
+.app-user-menu-item.danger:hover { background: rgba(255, 100, 100, .12); color: #ff8a8a; }
+.app-user-menu-item.danger:hover svg { color: #ff8a8a; }
+
+/* ===== Mobile overlay ===== */
+.sidebar-mobile-overlay { display: none; }
+
+/* ===== Mobile ===== */
+@media (max-width: 900px) {
+    .app-shell,
+    .app-shell.collapsed {
+        grid-template-columns: 1fr;
+    }
+    .sidebar-wrapper {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: var(--sidebar-width);
+        transform: translateX(-100%);
+        transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+        z-index: 1001;
+        box-shadow: 0 0 60px rgba(0, 0, 0, .5);
+    }
+    .sidebar-wrapper:has(.sidebar.mobile-open) {
+        transform: translateX(0);
+    }
+    .sidebar-wrapper .sidebar {
+        position: static;
+        height: 100%;
+        width: 100%;
+        transform: none;
+        box-shadow: none;
+    }
+    .sidebar-wrapper .sidebar-mobile-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+    }
+
+    /* Reset collapsed styles on mobile — drawer is always full width */
+    .app-shell.collapsed .sidebar-brand-name,
+    .app-shell.collapsed .sidebar-item-label,
+    .app-shell.collapsed .sidebar-section-label,
+    .app-shell.collapsed .sidebar-section-chevron {
+        opacity: 1;
+        flex-basis: auto;
+        pointer-events: auto;
+    }
+    .app-shell.collapsed .sidebar-item {
+        padding: 10px 14px;
+        gap: 12px;
+    }
+    .app-shell.collapsed .sidebar-section-head {
+        padding: 10px 18px;
+        gap: 8px;
+    }
+    .app-shell.collapsed .sidebar-section-items {
+        padding: 0 10px;
+    }
+    .app-shell.collapsed .sidebar-section-items-inner {
+        transform: none;
+    }
+
+    .sidebar-mobile-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 9, 12, .6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s;
+    }
+    .sidebar-mobile-overlay.active { opacity: 1; pointer-events: all; }
+}
+
+@media (min-width: 901px) {
+    .sidebar-mobile-overlay { display: none !important; }
+}
+
+/* ===== Content skeleton (solo el content area mientras carga) ===== */
+.content-skeleton {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 48px 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    width: 100%;
+}
+
+.content-skeleton-block {
+    background: linear-gradient(
+        90deg,
+        var(--surface-2) 25%,
+        var(--surface-3) 50%,
+        var(--surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+    border-radius: 24px;
+}
+
+/* Secrets: 3 blocks de feed */
+.secrets-skeleton {
+    padding: 20px 20px 20px;
+    gap: 16px;
+}
+.content-skeleton-block.feed-block {
+    height: 80px;
+}
+
+@keyframes skeleton-shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* ===== Fade transition entre skeleton y content ===== */
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity .35s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* Mobile: skeleton con padding reducido */
+@media (max-width: 900px) {
+    .content-skeleton {
+        padding: 28px 18px 80px;
+        gap: 24px;
+    }
+    .content-skeleton-block.tutor { height: 200px; }
+    .content-skeleton-block.schedule { height: 300px; }
+    .content-skeleton-block.students { height: 160px; }
+}
+
+/* ===== Sidebar loading skeleton (replica las tarjetas) ===== */
+.sidebar-loading {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-loading-card {
+    background: var(--surface-2);
+    border: 1px solid var(--outline);
+    border-radius: 22px;
+    padding: 11px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sidebar-loading-head {
+    height: 10px;
+    width: 55%;
+    margin: 0 4px 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-1) 50%, var(--surface-3) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.sidebar-loading-item {
+    height: 34px;
+    width: 100%;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-1) 50%, var(--surface-3) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.sidebar-loading-btn {
+    height: 42px;
+    width: 100%;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* Skeleton en estado colapsado */
+.app-shell.collapsed .sidebar-loading-card {
+    background: var(--surface-1);
+    border-radius: 18px;
+    padding: 6px;
+}
+.app-shell.collapsed .sidebar-loading-head {
+    display: none;
+}
+.app-shell.collapsed .sidebar-loading-item {
+    height: 32px;
+}
+.app-shell.collapsed .sidebar-loading-btn {
+    height: 40px;
+}
+
+/* ===== Content skeleton ocupa el flex restante (secrets/grades/etc) ===== */
+.app-content > .content-skeleton {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* ===== Store skeleton: grid de tarjetas ===== */
+.store-skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    width: 100%;
+}
+
+.store-skeleton-card {
+    background: var(--surface-1);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.store-skeleton-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.store-skeleton-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.store-skeleton-title {
+    height: 16px;
+    width: 70%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.store-skeleton-owner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.store-skeleton-avatar {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.store-skeleton-name {
+    height: 12px;
+    width: 50%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* Responsive: mismo breakpoint que .store-grid */
+@media (max-width: 900px) {
+    .store-skeleton-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+}
+
+/* ============================================================
+   Home skeleton (mimetiza el home real)
+   ============================================================ */
+.content-skeleton.home-skeleton {
+    gap: 64px;   /* igual al margin-bottom real de .fs-section */
+}
+
+.home-skel-section {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;   /* igual al margin-bottom de .fs-section-header */
+}
+
+/* ===== Header común (título + divider-pill) ===== */
+.home-skel-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.home-skel-title {
+    width: 120px;
+    height: 24px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.home-skel-pill {
+    width: 64px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* ===== Tutor ===== */
+.home-skel-tutor {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    height: 280px;
+    margin: 0 auto;
+    border-radius: 24px;
+    overflow: hidden;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.home-skel-tutor-name {
+    position: absolute;
+    bottom: 28px;
+    left: 32px;
+    width: 180px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .25);
+}
+
+/* ===== Schedule (tabla) ===== */
+.home-skel-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.home-skel-schedule-row {
+    display: grid;
+    grid-template-columns: 80px repeat(5, 1fr);
+    gap: 6px;
+}
+
+.home-skel-cell {
+    height: 50px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.home-skel-schedule-header .home-skel-cell {
+    height: 34px;
+}
+
+/* ===== Students (carrusel) ===== */
+.home-skel-students-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.home-skel-nav {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.home-skel-students {
+    display: flex;
+    gap: 24px;
+    overflow: hidden;
+}
+
+.home-skel-student {
+    flex-shrink: 0;
+    width: 150px;
+    background: var(--surface-1);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.home-skel-student-photo {
+    width: 100%;
+    height: 150px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+.home-skel-student-name {
+    height: 13px;
+    width: 70%;
+    margin: 12px auto;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* ===== Gallery (2 filas) ===== */
+.home-skel-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.home-skel-gallery-row {
+    display: flex;
+    gap: 18px;
+    overflow: hidden;
+}
+
+.home-skel-gallery-item {
+    flex-shrink: 0;
+    width: 250px;
+    height: 200px;
+    border-radius: 18px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+    .content-skeleton.home-skeleton { gap: 40px; }
+
+    .home-skel-tutor { height: 200px; }
+    .home-skel-tutor-name { bottom: 20px; left: 20px; width: 140px; height: 22px; }
+
+    .home-skel-schedule-row { grid-template-columns: 60px repeat(5, 1fr); gap: 4px; }
+    .home-skel-cell { height: 40px; }
+    .home-skel-schedule-header .home-skel-cell { height: 28px; }
+
+    .home-skel-students { gap: 16px; }
+    .home-skel-student { width: 130px; }
+    .home-skel-student-photo { height: 130px; }
+    .home-skel-nav { width: 32px; height: 32px; }
+
+    .home-skel-gallery-item { width: 180px; height: 140px; }
+}
+
+/* En móvil el horario real se oculta, así que el skeleton también */
+@media (max-width: 700px) {
+    .home-skel-schedule-section { display: none; }
+}
+
+/* ============================================================
+   Grades skeleton (tabla falsa)
+   ============================================================ */
+.content-skeleton.grades-skeleton {
+    max-width: none;
+    overflow-x: auto;
+}
+
+.grades-skel-table {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 1200px;
+    width: 100%;
+}
+
+.grades-skel-row {
+    display: grid;
+    grid-template-columns: 200px 90px repeat(12, 1fr);
+    gap: 6px;
+    align-items: center;
+}
+
+.grades-skel-cell {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+/* ===== Fila 1: header de grupos ===== */
+.grades-skel-th-name,
+.grades-skel-th-overall {
+    height: 60px;
+    border-radius: 12px;
+}
+
+.grades-skel-th-group {
+    grid-column: span 4;
+    height: 60px;
+    border-radius: 12px;
+    opacity: 0.85;
+}
+
+/* ===== Fila 2: subcolumnas ===== */
+.grades-skel-spacer {
+    visibility: hidden;
+}
+
+.grades-skel-th-col {
+    height: 28px;
+    border-radius: 8px;
+    opacity: 0.6;
+}
+
+/* ===== Filas de datos ===== */
+.grades-skel-td-name {
+    height: 42px;
+    border-radius: 10px;
+}
+
+.grades-skel-td-chip {
+    width: 50px;
+    height: 34px;
+    border-radius: 17px;
+    justify-self: center;
+}
+
+.grades-skel-td-input {
+    height: 34px;
+    border-radius: 10px;
+}
+
+/* ===== Móvil: mismo breakpoint que el real (sigue con scroll horizontal) ===== */
+@media (max-width: 900px) {
+    .grades-skel-table { min-width: 900px; }
+}
+
+/* ===== Sidebar footer + botón Collapse ===== */
+.sidebar-footer {
+    flex-shrink: 0;
+    padding: 10px 10px 14px;
+}
+
+.sidebar-collapse-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-full);
+    color: var(--on-surface-var);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    cursor: pointer;
+    transition: background .15s, color .15s, padding .28s cubic-bezier(.2,.8,.2,1), gap .28s;
+}
+.sidebar-collapse-btn:hover {
+    background: var(--surface-3);
+    color: var(--on-surface);
+}
+.sidebar-collapse-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+.sidebar-collapse-text {
+    white-space: nowrap;
+}
+
+/* Estado colapsado: solo la flecha */
+.app-shell.collapsed .sidebar-collapse-btn {
+    padding: 12px;
+    gap: 0;
+}
+.app-shell.collapsed .sidebar-collapse-text {
+    display: none;
+}
+
+/* Ocultar el footer en móvil (drawer mode, no aplica colapsar) */
+@media (max-width: 900px) {
+    .sidebar-footer { display: none; }
+}
+/* ============================================================
+   Portal course pill (floating indicator)
+   ============================================================ */
+.portal-course-pill {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(19, 19, 22, .92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--primary-container);
+    border-radius: var(--radius-full);
+    padding: 12px 20px;
+    color: var(--on-surface);
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 16px 40px rgba(0,0,0,.45);
+    transition: .2s;
+}
+.portal-course-pill:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: transparent;
+}
+.portal-course-pill svg {
+    width: 16px;
+    height: 16px;
+    color: var(--primary);
+}
+.portal-course-pill:hover svg { color: var(--on-primary-container); }
+.portal-course-pill strong { color: var(--primary); }
+.portal-course-pill:hover strong { color: var(--on-primary-container); }
+.portal-course-pill-close {
+    margin-left: 4px;
+    font-size: 16px;
+    opacity: .7;
+    line-height: 1;
+}
+.portal-course-pill:hover .portal-course-pill-close { opacity: 1; }
+
+/* ===== Skeleton pill ===== */
+.portal-course-pill.skeleton-pill {
+    min-width: 180px;
+    height: 42px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+    border-color: transparent;
+    cursor: default;
+    box-shadow: none;
+}
+.portal-course-pill.skeleton-pill:hover {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    color: var(--on-surface);
+    border-color: transparent;
+}
+.portal-course-pill.skeleton-pill .portal-skel-line {
+    width: 100%;
+    height: 12px;
+    border-radius: 4px;
+    background: transparent;
+}

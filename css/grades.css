@@ -1,0 +1,321 @@
+/* ============================================================
+   Oasis · Grades (Material You)
+   ============================================================ */
+
+.grades-page {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+}
+
+.grades-body {
+    flex: 1;
+    width: 100%;
+    padding: 40px 40px 100px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+@media (max-width: 900px) {
+    .grades-body { padding: 24px 16px 80px; }
+}
+
+.grades-loading, .grades-empty {
+    text-align: center;
+    color: var(--on-surface-var);
+    font-style: italic;
+    padding: 60px 20px;
+    font-size: 14px;
+}
+
+/* ===== Table wrapper ===== */
+.grades-table-wrap {
+    flex: 1;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    position: relative;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+    border-radius: 16px;
+}
+.grades-table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.grades-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.grades-table-wrap::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: var(--radius-full);
+}
+
+/* ===== Table ===== */
+.grades-table {
+    width: 100%;
+    min-width: 1500px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    background: var(--surface-1);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    overflow: visible;
+}
+
+.grades-table th,
+.grades-table td {
+    border-right: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    text-align: center;
+    padding: 6px 4px;
+    vertical-align: middle;
+    position: relative;
+}
+
+/* ===== Sticky columns ===== */
+.grades-table .grades-th-name,
+.grades-table td.grades-name {
+    width: 200px;
+    min-width: 200px;
+}
+
+.grades-th-name {
+    position: sticky;
+    left: 0;
+    z-index: 12;
+    background: var(--surface-2) !important;
+    text-align: left !important;
+    padding: 18px 22px !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--primary);
+    border-right: 1px solid rgba(255,255,255,0.12) !important;
+    border-radius: 16px 0 0 0;
+}
+
+.grades-table td.grades-name {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: var(--surface-1);
+    text-align: left !important;
+    padding-left: 22px !important;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--on-surface);
+    border-right: 1px solid rgba(255,255,255,0.12) !important;
+}
+
+/* Alternating rows */
+.grades-table tbody tr:nth-child(even) td.grades-name {
+    background: var(--surface-2);
+}
+
+/* ===== Header overrides ===== */
+.grades-table thead th {
+    background: transparent !important;
+    border: none !important;
+    padding: 0;
+}
+
+.grades-table thead tr.grades-head-group th {
+    padding: 14px 6px 4px !important;
+    vertical-align: middle;
+    text-align: center;
+}
+
+.grades-table .grades-th-overall {
+    width: 90px;
+    vertical-align: middle;
+    padding: 0 6px !important;
+    background: var(--surface-2) !important;
+    border-right: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+.grades-overall-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: rgba(240, 183, 208, 0.16);
+    color: var(--tertiary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+.grades-overall-chip::before {
+    content: "★";
+    font-size: 12px;
+    line-height: 1;
+}
+
+.grades-table thead tr.grades-head-group th.grades-th-group {
+    padding: 14px 6px 8px !important;
+    text-align: center;
+}
+
+.grades-group-chip {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 12px;
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.grades-table thead tr.grades-head-group th.grades-th-group + th.grades-th-group {
+    border-left: 1px solid rgba(255,255,255,0.06) !important;
+}
+
+.grades-table thead tr.grades-head-cols th {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--on-surface-var);
+    padding: 4px 4px 12px !important;
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+.grades-table thead tr.grades-head-cols th.exam-col {
+    color: var(--tertiary);
+}
+
+.grades-table thead tr.grades-head-group th:last-child {
+    border-radius: 0 16px 0 0;
+}
+
+/* ===== Cells ===== */
+.grades-input {
+    display: block;
+    width: 100%;
+    max-width: 56px;
+    height: 34px;
+    margin: 0 auto;
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    color: var(--on-surface);
+    font-family: inherit;
+    font-size: 13px;
+    text-align: center;
+    padding: 0 4px;
+    font-weight: 500;
+    transition: background .2s, border-color .2s;
+    outline: none;
+}
+.grades-input:hover { background: var(--surface-3); }
+.grades-input:focus {
+    border-color: var(--primary);
+    background: rgba(198, 184, 255, 0.10);
+}
+
+.grades-calc-cell {
+    padding: 6px 4px !important;
+    vertical-align: middle;
+    text-align: center;
+}
+
+.grades-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 17px;
+    font-weight: 700;
+    font-size: 13px;
+    background: var(--surface-2);
+    color: var(--on-surface);
+    transition: background .2s;
+}
+
+.grades-chip.cell-green  { background: rgba(143, 227, 168, 0.18); color: #B8F0C5; }
+.grades-chip.cell-yellow { background: rgba(255, 215, 122, 0.18); color: #FFE0A0; }
+.grades-chip.cell-red    { background: rgba(255, 138, 149, 0.18); color: #FFB0B8; }
+.grades-chip.cell-empty  { background: var(--surface-2); color: var(--on-surface-var); }
+
+.grades-table tbody td.exam-col {
+    background: rgba(240, 183, 208, 0.03);
+}
+
+/* ===== FAB ===== */
+.grades-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0,0,0,.45);
+    z-index: 550;
+    transition: transform .2s, background .2s, color .2s;
+    font-size: 24px;
+    font-weight: 700;
+}
+.grades-fab:hover {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    transform: scale(1.06);
+}
+
+/* Help modal y demás helpers (sin cambios) */
+.grades-help-modal { max-width: 560px; text-align: left; padding: 32px 28px 24px; }
+.grades-help-modal h3 { text-align: center; margin-bottom: 20px; font-size: 20px; }
+.grades-help-step { display: flex; gap: 12px; margin-bottom: 18px; }
+.grades-help-step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary-container); color: var(--on-primary-container);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.grades-help-step-body { flex: 1; min-width: 0; }
+.grades-help-step-title { font-size: 13.5px; font-weight: 600; color: var(--on-surface); margin-bottom: 6px; }
+.grades-help-step-desc { font-size: 12.5px; color: var(--on-surface-var); line-height: 1.5; }
+.grades-prompt-box {
+    position: relative; background: var(--surface-3); border: 1px solid var(--outline);
+    border-radius: var(--radius-lg); padding: 12px 44px 12px 14px;
+    font-family: "Courier New", monospace; font-size: 11.5px; line-height: 1.5;
+    color: var(--on-surface); white-space: pre-wrap; word-break: break-word;
+    max-height: 140px; overflow-y: auto; scrollbar-width: none;
+}
+.grades-prompt-box::-webkit-scrollbar { display: none; }
+.grades-prompt-copy {
+    position: absolute; top: 8px; right: 8px; width: 30px; height: 30px;
+    border-radius: 50%; background: var(--surface-2); border: 1px solid var(--outline);
+    color: var(--on-surface-var); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: .2s;
+}
+.grades-prompt-copy:hover { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.grades-prompt-copy.copied { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.grades-prompt-copy svg { width: 14px; height: 14px; }
+.grades-json-input {
+    width: 100%; min-height: 100px; background: var(--surface-2);
+    border: 1px solid var(--outline); border-radius: var(--radius-lg);
+    padding: 12px 14px; color: var(--on-surface); font-family: "Courier New", monospace;
+    font-size: 12px; line-height: 1.5; resize: vertical; outline: none; transition: border-color .2s;
+}
+.grades-json-input:focus { border-color: var(--primary); }
+.grades-json-input::placeholder { color: var(--on-surface-var); opacity: .6; }
+.grades-help-msg { font-size: 12.5px; margin-top: 10px; padding: 8px 12px; border-radius: var(--radius-lg); line-height: 1.4; }
+.grades-help-msg.error { background: rgba(255,138,149,0.12); color: #ff8a8a; border: 1px solid rgba(255,138,149,0.3); }
+.grades-help-msg.success { background: rgba(143,227,168,0.12); color: #8fe3a8; border: 1px solid rgba(143,227,168,0.3); }
+.grades-help-actions { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--outline); gap: 10px; }

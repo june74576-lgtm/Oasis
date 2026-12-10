@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oasis · My Store</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="css/identity.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/store.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data/supabase-config.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+
+<div class="skeleton-overlay" id="skeletonOverlay">
+    <div class="skeleton-topbar"></div>
+    <div class="skeleton-block"></div>
+    <div class="skeleton-block" style="height: 200px;"></div>
+</div>
+
+<div id="myStoreApp" class="hidden-app">
+    <div class="app-shell" :class="{ collapsed: sidebarCollapsed }">
+        <app-sidebar
+            :sections="sidebarSections"
+            :mobile-open="mobileSidebarOpen"
+            :loading="!shellReady"
+            :collapsed="sidebarCollapsed"
+            @update:mobile-open="mobileSidebarOpen = $event"
+            @toggle-collapsed="sidebarCollapsed = !sidebarCollapsed"
+            brand="OASIS"></app-sidebar>
+
+        <main class="app-content">
+            <header class="app-topbar">
+                <button v-if="viewportWidth <= 900" class="app-topbar-menu-btn" @click="onTopbarMenuClick" aria-label="Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <span class="app-topbar-title">My Store</span>
+
+                <div class="app-user" v-if="currentUser" :class="{ open: userMenuOpen }">
+                    <button class="app-user-btn" @click.stop="userMenuOpen = !userMenuOpen">
+                        <span class="app-user-avatar">
+                            <img v-if="currentUserPhoto" :src="currentUserPhoto" alt="">
+                            <template v-else>{{ (currentUser.nombre || '?')[0] }}</template>
+                        </span>
+                        <span class="app-user-name">{{ currentUser.nombre }}</span>
+                        <svg class="app-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="app-user-menu">
+                        <button class="app-user-menu-item danger" @click="signOut">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H9M15 15.5l4-4-4-4M19 11.5H9"/></svg>
+                            Sign out
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <transition name="fade" mode="out-in">
+                <div v-if="loading" class="content-skeleton my-store-skeleton" key="skeleton">
+                    <div class="my-store-skel-header">
+                        <div class="my-store-skel-title"></div>
+                        <div class="my-store-skel-sub"></div>
+                    </div>
+
+                    <div class="my-store-skel-section">
+                        <div class="my-store-skel-label"></div>
+                        <div class="my-store-skel-card-image"></div>
+                    </div>
+
+                    <div class="my-store-skel-section">
+                        <div class="my-store-skel-label"></div>
+                        <div class="my-store-skel-input"></div>
+                    </div>
+
+                    <div class="my-store-skel-section">
+                        <div class="my-store-skel-label"></div>
+                        <div class="my-store-skel-input"></div>
+                    </div>
+
+                    <div class="my-store-skel-section">
+                        <div class="my-store-skel-label"></div>
+                        <div class="my-store-skel-textarea"></div>
+                    </div>
+
+                    <div class="my-store-skel-section">
+                        <div class="my-store-skel-label"></div>
+                        <div class="my-store-skel-photos">
+                            <div class="my-store-skel-photo" v-for="i in 3" :key="i"></div>
+                        </div>
+                    </div>
+
+                    <div class="my-store-skel-actions">
+                        <div class="my-store-skel-btn"></div>
+                        <div class="my-store-skel-btn primary"></div>
+                    </div>
+                </div>
+
+                <div v-else class="admin-content" key="content" style="max-width: 900px; margin: 0 auto;">
+                    <div class="admin-header">
+                        <div>
+                            <h1>My Store</h1>
+                            <p class="admin-header-sub">{{ enabled ? 'Visible' : 'Hidden' }} · Changes auto-save</p>
+                        </div>
+                    </div>
+
+                    <!-- Card image -->
+                    <div class="store-edit-section">
+                        <label class="store-edit-label">Card image</label>
+                        <div class="store-card-image-edit" @click="triggerCardImage">
+                            <img v-if="cardImageUrl" :src="cardImageUrl" alt="">
+                            <div v-else class="empty-hint">Click to upload a card image</div>
+                        </div>
+                        <input type="file" ref="cardImageInput" accept="image/*" hidden @change="uploadCardImage">
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="store-edit-section">
+                        <label class="store-edit-label">Phone</label>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <input class="store-edit-input" v-model="phone" :disabled="useProfilePhone" placeholder="+593 98 000 0000" style="flex:1; min-width:160px;">
+                            <label class="admin-checkbox" style="white-space:nowrap;">
+                                <input type="checkbox" v-model="useProfilePhone" :disabled="!userWhatsApp" @change="onUseProfilePhoneChange">
+                                <span>Use your phone number</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Name -->
+                    <div class="store-edit-section">
+                        <label class="store-edit-label">Store name</label>
+                        <input class="store-edit-input" v-model="nombre" @change="saveStore">
+                    </div>
+
+                    <!-- Description -->
+                    <div class="store-edit-section">
+                        <label class="store-edit-label">Description</label>
+                        <textarea class="store-edit-textarea" v-model="descripcion"
+                                  placeholder="Describe your business…" @change="saveStore"></textarea>
+                    </div>
+
+                    <!-- Photos -->
+                    <div class="store-edit-section">
+                        <label class="store-edit-label">Photos</label>
+                        <div class="store-photos-grid">
+                            <div v-for="p in photos" :key="p.id" class="store-photo-item">
+                                <img :src="p.url" alt="">
+                                <button class="store-photo-delete" @click="deletePhoto(p)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                </button>
+                            </div>
+                            <button class="store-add-photo-btn" @click="triggerPhotoUpload">
+                                <span class="material-icons">add_photo_alternate</span>
+                                <span>Add photo</span>
+                            </button>
+                        </div>
+                        <input type="file" ref="photoInput" accept="image/*" multiple hidden @change="uploadPhotos">
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="store-actions">
+                        <button class="store-btn" @click="toggleEnabled">
+                            {{ enabled ? 'Hide store' : 'Show store' }}
+                        </button>
+                        <button class="store-btn primary" @click="saveStore">Save</button>
+                    </div>
+                </div>
+            </transition>
+        </main>
+    </div>
+</div>
+
+<script src="js/shared/config.js"></script>
+<script src="js/shared/utils.js"></script>
+<script src="js/shared/auth.js"></script>
+<script src="js/shared/data.js"></script>
+<script src="js/shared/ui.js"></script>
+<script src="js/components/PhotoSlot.js"></script>
+<script src="js/components/Sidebar.js"></script>
+<script src="js/my-store.js?v=2"></script>
+</body>
+</html>
