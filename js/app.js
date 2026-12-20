@@ -418,7 +418,15 @@ const _app = createApp({
     },
 
     watch: {
-        scrollLocked(v) { document.body.style.overflow = v ? "hidden" : ""; },
+        scrollLocked(v) {
+            if (v) {
+                document.documentElement.style.overflow = "hidden";
+                document.body.style.overflow = "hidden";
+            } else {
+                document.documentElement.style.overflow = "";
+                document.body.style.overflow = "";
+            }
+        },
         sidebarCollapsed(v) {
             localStorage.setItem("oasis_sidebar_collapsed", v ? "1" : "0");
         }

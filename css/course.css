@@ -937,7 +937,7 @@ table.horario td.libre-cell{ color:var(--on-surface-var); font-style:italic; fon
 
 /* Resto del fix anterior (estas sí ayudaban al estiramiento): */
 body:has(#app:not(.hidden-app)) {
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 .carousel-container { max-width: 100vw; overflow: hidden; }
 .cards-estudiantes { max-width: 100%; }
@@ -987,8 +987,5 @@ body:has(#app:not(.hidden-app)) {
 
 /* Defensa en profundidad (esto ya funcionaba bien en v1/v2,
    lo dejamos por si acaso): */
-body:has(#app:not(.hidden-app)) {
-    overflow-x: hidden;
-}
 .carousel-container { max-width: 100vw; overflow: hidden; }
 .cards-estudiantes { max-width: 100%; }
