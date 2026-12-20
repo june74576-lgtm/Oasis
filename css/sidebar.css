@@ -407,6 +407,9 @@
 .app-user-menu-item.danger:hover { background: rgba(255, 100, 100, .12); color: #ff8a8a; }
 .app-user-menu-item.danger:hover svg { color: #ff8a8a; }
 
+/* ===== Botón cerrar del drawer (solo móvil) ===== */
+.sidebar-close-btn { display: none; }
+
 /* ===== Mobile overlay ===== */
 .sidebar-mobile-overlay { display: none; }
 
@@ -423,12 +426,16 @@
         bottom: 0;
         width: var(--sidebar-width);
         transform: translateX(-100%);
-        transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+        visibility: hidden;
+        transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .3s;
         z-index: 1001;
-        box-shadow: 0 0 60px rgba(0, 0, 0, .5);
+        box-shadow: none;
     }
     .sidebar-wrapper:has(.sidebar.mobile-open) {
         transform: translateX(0);
+        visibility: visible;
+        box-shadow: 0 0 60px rgba(0, 0, 0, .5);
+        transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility 0s;
     }
     .sidebar-wrapper .sidebar {
         position: static;
@@ -437,13 +444,6 @@
         transform: none;
         box-shadow: none;
     }
-    .sidebar-wrapper .sidebar-mobile-overlay {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-    }
-
     /* Reset collapsed styles on mobile — drawer is always full width */
     .app-shell.collapsed .sidebar-brand-name,
     .app-shell.collapsed .sidebar-item-label,
@@ -467,6 +467,27 @@
     .app-shell.collapsed .sidebar-section-items-inner {
         transform: none;
     }
+
+    .sidebar-close-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--surface-3);
+        border: none;
+        color: var(--on-surface);
+        cursor: pointer;
+        transition: background .2s;
+    }
+    .sidebar-close-btn:hover,
+    .sidebar-close-btn:active {
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+    }
+    .sidebar-close-btn svg { width: 16px; height: 16px; }
 
     .sidebar-mobile-overlay {
         display: block;
@@ -1065,4 +1086,15 @@
     height: 12px;
     border-radius: 4px;
     background: transparent;
+}
+
+/* El topbar debe quedarse pegado arriba aunque scrollee el contenido.
+   - En páginas que scrollean en <body> (home/store/…): sticky funciona.
+   - En secrets (flex-column con overflow:hidden): flex-shrink:0 evita que
+     se encoja y refuerza que no se mueva. */
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-shrink: 0;
 }

@@ -97,6 +97,9 @@ createApp({
     watch: {
         sidebarCollapsed(v) {
             localStorage.setItem("oasis_sidebar_collapsed", v ? "1" : "0");
+        },
+        mobileSidebarOpen(v) {
+            document.body.style.overflow = v ? "hidden" : "";
         }
     },
 

@@ -347,7 +347,8 @@ const _app = createApp({
             return this.materiaOpen || this.studentOpen
                 || this.loginOpen || this.imageViewerOpen || this.chatOpen
                 || this.threadOpen || this.compressedOpen
-                || this.profileOpen || this.myStoreOpen;
+                || this.profileOpen || this.myStoreOpen
+                || this.mobileSidebarOpen;   // ← AÑADIR
         },
         hasStore() {
             if (!this.currentUser) return false;
@@ -1307,6 +1308,11 @@ const _app = createApp({
                     if (!prev || prev.autorId !== t.autorId) return false;
                     const dt = new Date(t.fecha).getTime() - new Date(prev.fecha).getTime();
                     return dt <= 5 * 60 * 1000;
+                },
+                mobileSidebarOpen(v) {
+                    document.body.style.overflow = v ? "hidden" : "";
+                    const feed = this.$refs.feed;
+                    if (feed) feed.style.overflowY = v ? "hidden" : "";
                 },
             },
 

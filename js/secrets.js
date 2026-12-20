@@ -189,6 +189,9 @@ createApp({
         watch: {
             sidebarCollapsed(v) {
                 localStorage.setItem("oasis_sidebar_collapsed", v ? "1" : "0");
+            },
+            mobileSidebarOpen(v) {
+                document.body.style.overflow = v ? "hidden" : "";
             }
         },
     },
@@ -238,10 +241,6 @@ createApp({
                 this.estudiantes = estudiantes;
                 this.messages = all.filter(m => !m.parentId);
                 this._threadParents = [...new Set(all.filter(m => m.parentId).map(m => m.parentId))];
-                this.$nextTick(() => {
-                    const f = this.$refs.feed;
-                    if (f) f.scrollTop = f.scrollHeight;
-                });
             } catch (err) {
                 console.error("[Secrets] Error loading:", err);
                 this.estudiantes = [];
@@ -251,6 +250,11 @@ createApp({
                 this.loading = false;
             }
             this.shellReady = true;
+            // Fallback por si @after-enter no dispara (p. ej. sin CSS de transition)
+            setTimeout(() => {
+                const f = this.$refs.feed;
+                if (f) f.scrollTop = f.scrollHeight;
+            }, 500);
         },
         async send() {
             const txt = this.texto.trim();
@@ -295,6 +299,17 @@ createApp({
         hideSkeleton() {
             const sk = document.getElementById("skeletonOverlay");
             if (sk) sk.classList.add("hidden");
+        },
+        scrollFeedToBottom() {
+            this.$nextTick(() => {
+                const f = this.$refs.feed;
+                if (f) f.scrollTop = f.scrollHeight;
+            });
+            // Reintento por si los avatares cargan después y aumentan la altura
+            setTimeout(() => {
+                const f = this.$refs.feed;
+                if (f) f.scrollTop = f.scrollHeight;
+            }, 300);
         },
         signOut() { auth.signOut(); },
         async init() {

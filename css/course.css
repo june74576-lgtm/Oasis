@@ -897,3 +897,98 @@ table.horario td.libre-cell{ color:var(--on-surface-var); font-style:italic; fon
     -webkit-mask-image: linear-gradient(90deg, transparent 0, black 4%, black 96%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, black 4%, black 96%, transparent 100%);
 }
+
+/* ===== FIX v2: galería marquee funcional sin estirar la página ===== */
+
+/* El track NECESITA width: max-content para que translateX(-50%)
+   recorra exactamente la mitad del contenido (el "loop" del marquee).
+   Con width: auto, los items se encogen y las fotos se cortan. */
+.galeria-track {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    width: max-content;
+    /* CLAVE: aislar el track del layout padre. Aunque mida miles de px,
+       con "contain: layout paint" no expande el viewport en móvil.
+       ESTO es lo que evita el "estiramiento" de la página. */
+    contain: layout paint;
+    will-change: transform;
+}
+
+/* Los items no deben encogerse */
+.galeria-item {
+    flex-shrink: 0;
+}
+
+/* El row contiene al track (defensa en profundidad) */
+.galeria-row {
+    overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;         /* crítico en flex parents */
+}
+
+/* El viewport también */
+.galeria-viewport {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+/* Resto del fix anterior (estas sí ayudaban al estiramiento): */
+body:has(#app:not(.hidden-app)) {
+    overflow-x: hidden;
+}
+.carousel-container { max-width: 100vw; overflow: hidden; }
+.cards-estudiantes { max-width: 100%; }
+
+/* ===== FIX v3: galería sin estiramiento Y con marquee funcional ===== */
+
+/* El row (padre del track) es quien debe contener.
+   contain:size hace que el row se dimensione como si NO tuviera
+   contenido → el track de miles de px no lo expande. */
+.galeria-row {
+    contain: size;              /* ← LA CLAVE */
+    width: 100%;
+    height: 200px;              /* altura explícita requerida por contain:size */
+    overflow: hidden;
+    min-width: 0;
+}
+
+.galeria-viewport {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+/* El track mantiene width:max-content para que el translateX(-50%)
+   del marquee recorra exactamente la mitad del contenido real.
+   NO necesita contain aquí (no hacía nada útil). */
+.galeria-track {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    width: max-content;
+    will-change: transform;
+}
+
+/* Los items no deben encogerse */
+.galeria-item {
+    flex-shrink: 0;
+}
+
+/* En mobile la altura del row debe igualar la del item (140px).
+   Si no, o hay hueco (row más alta) o se corta (row más baja). */
+@media (max-width: 700px) {
+    .galeria-row {
+        height: 140px;
+    }
+}
+
+/* Defensa en profundidad (esto ya funcionaba bien en v1/v2,
+   lo dejamos por si acaso): */
+body:has(#app:not(.hidden-app)) {
+    overflow-x: hidden;
+}
+.carousel-container { max-width: 100vw; overflow: hidden; }
+.cards-estudiantes { max-width: 100%; }

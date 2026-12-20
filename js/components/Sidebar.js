@@ -72,6 +72,9 @@ window.Oasis.components = window.Oasis.components || {};
                     <div class="sidebar-brand">
                         <img v-if="brandLogo" :src="brandLogo" alt="" class="sidebar-brand-logo">
                         <span class="sidebar-brand-name">{{ brand }}</span>
+                        <button type="button" class="sidebar-close-btn" @click="closeMobile" aria-label="Close menu">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                        </button>
                     </div>
 
                     <nav class="sidebar-nav">
@@ -125,8 +128,8 @@ window.Oasis.components = window.Oasis.components || {};
                         </button>
                     </div>
                 </aside>
-                <div class="sidebar-mobile-overlay" :class="{ active: mobileOpen }" @click="closeMobile"></div>
             </div>
+            <div class="sidebar-mobile-overlay" :class="{ active: mobileOpen }" @click="closeMobile"></div>
         `
     };
 })();
